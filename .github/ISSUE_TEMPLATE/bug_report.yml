@@ -1,0 +1,85 @@
+name: 🐛 Bug Report
+description: バグ・不具合の報告
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        バグの報告ありがとうございます。再現に必要な情報をできるだけ詳しく記入してください。
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: バグの概要
+      description: 何が起きているか一言で説明してください。
+      placeholder: 例）ログインボタンを押しても何も起きない
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: バグを再現するための手順を記載してください。
+      placeholder: |
+        1. ～のページを開く
+        2. ～をクリックする
+        3. ～を入力する
+        4. エラーが発生する
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+      description: 本来どのように動作するべきか記載してください。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: 実際にどのような動作が発生しているか記載してください。
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 環境情報
+      description: 発生した環境を記載してください。
+      placeholder: |
+        - OS: macOS 14.x / Windows 11 / Ubuntu 22.04
+        - ブラウザ: Chrome 123 / Firefox 124
+        - バージョン: v1.2.3
+        - その他:
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: ログ・スクリーンショット
+      description: エラーログやスクリーンショットがあれば添付してください。
+      render: shell
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: 深刻度
+      options:
+        - "🔴 Critical（サービス停止・データ損失）"
+        - "🟠 High（主要機能が使えない）"
+        - "🟡 Medium（一部機能に影響）"
+        - "🟢 Low（軽微な問題）"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 確認事項
+      options:
+        - label: 同じ内容の Issue が既に存在しないか確認した
+          required: true
+        - label: 最新バージョンで再現することを確認した

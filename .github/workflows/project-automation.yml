@@ -1,0 +1,196 @@
+name: Project Automation
+
+on:
+  issues:
+    types:
+      - opened
+      - closed
+      - reopened
+      - labeled
+      - assigned
+  pull_request:
+    types:
+      - opened
+      - closed
+      - ready_for_review
+      - converted_to_draft
+      - review_requested
+
+# GitHub Projects v2 への自動追加・ステータス更新
+# 前提条件:
+#   - リポジトリ変数 PROJECT_NUMBER にプロジェクト番号を設定
+#   - リポジトリシークレット ADD_TO_PROJECT_PAT に project スコープ付きPATを設定
+
+jobs:
+  # ─────────────────────────────────────────────
+  # 1. Issue/PR をプロジェクトに自動追加
+  # ─────────────────────────────────────────────
+  add-to-project:
+    name: Add to Project
+    runs-on: ubuntu-latest
+    if: github.event.action == 'opened' || github.event.action == 'reopened'
+    steps:
+      - name: Add issue or PR to project
+        uses: actions/add-to-project@v1.0.2
+        with:
+          project-url: ${{ vars.PROJECT_URL }}
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
+
+  # ─────────────────────────────────────────────
+  # 2. ステータス自動更新
+  # ─────────────────────────────────────────────
+  update-status:
+    name: Update Project Status
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update status based on event
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
+          script: |
+            const projectNumber = parseInt(process.env.PROJECT_NUMBER);
+            const owner = context.repo.owner;
+
+            // プロジェクト情報を取得
+            const projectQuery = `
+              query GetProject($owner: String!, $number: Int!) {
+                organization(login: $owner) {
+                  projectV2(number: $number) {
+                    id
+                    fields(first: 20) {
+                      nodes {
+                        ... on ProjectV2SingleSelectField {
+                          id
+                          name
+                          options { id name }
+                        }
+                      }
+                    }
+                  }
+                }
+                user(login: $owner) {
+                  projectV2(number: $number) {
+                    id
+                    fields(first: 20) {
+                      nodes {
+                        ... on ProjectV2SingleSelectField {
+                          id
+                          name
+                          options { id name }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            let projectData;
+            try {
+              const result = await github.graphql(projectQuery, { owner, number: projectNumber });
+              projectData = result.organization?.projectV2 || result.user?.projectV2;
+            } catch (e) {
+              core.warning(`プロジェクト情報の取得に失敗しました: ${e.message}`);
+              return;
+            }
+
+            if (!projectData) {
+              core.warning('プロジェクトが見つかりませんでした。PROJECT_NUMBER を確認してください。');
+              return;
+            }
+
+            const projectId = projectData.id;
+            const statusField = projectData.fields.nodes.find(f => f.name === 'Status');
+            if (!statusField) {
+              core.warning('Status フィールドが見つかりませんでした。');
+              return;
+            }
+
+            // ステータス名からオプションIDを取得するヘルパー
+            const getStatusId = (name) => {
+              const option = statusField.options.find(o =>
+                o.name.toLowerCase().includes(name.toLowerCase())
+              );
+              return option?.id;
+            };
+
+            // イベントに応じて目標ステータスを決定
+            const event = context.eventName;
+            const action = context.payload.action;
+            let targetStatus = null;
+            let itemNodeId = null;
+
+            if (event === 'issues') {
+              itemNodeId = context.payload.issue.node_id;
+              if (action === 'closed') targetStatus = 'Done';
+              else if (action === 'reopened') targetStatus = 'Todo';
+              else if (action === 'assigned') targetStatus = 'In Progress';
+            } else if (event === 'pull_request') {
+              itemNodeId = context.payload.pull_request.node_id;
+              if (action === 'opened' || action === 'ready_for_review') targetStatus = 'In Review';
+              else if (action === 'converted_to_draft') targetStatus = 'In Progress';
+              else if (action === 'closed' && context.payload.pull_request.merged) targetStatus = 'Done';
+            }
+
+            if (!targetStatus || !itemNodeId) return;
+
+            const statusId = getStatusId(targetStatus);
+            if (!statusId) {
+              core.warning(`ステータス "${targetStatus}" が見つかりませんでした。`);
+              return;
+            }
+
+            // プロジェクト内のアイテムIDを検索
+            const itemQuery = `
+              query GetProjectItem($projectId: ID!, $nodeId: ID!) {
+                node(id: $nodeId) {
+                  ... on Issue {
+                    projectItems(first: 10) {
+                      nodes { id project { id } }
+                    }
+                  }
+                  ... on PullRequest {
+                    projectItems(first: 10) {
+                      nodes { id project { id } }
+                    }
+                  }
+                }
+              }
+            `;
+
+            const itemResult = await github.graphql(itemQuery, {
+              projectId,
+              nodeId: itemNodeId,
+            });
+
+            const projectItem = itemResult.node?.projectItems?.nodes?.find(
+              item => item.project.id === projectId
+            );
+
+            if (!projectItem) {
+              core.info('このアイテムはプロジェクトに追加されていません。');
+              return;
+            }
+
+            // ステータスを更新
+            await github.graphql(`
+              mutation UpdateStatus($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+                updateProjectV2ItemFieldValue(input: {
+                  projectId: $projectId
+                  itemId: $itemId
+                  fieldId: $fieldId
+                  value: { singleSelectOptionId: $optionId }
+                }) {
+                  projectV2Item { id }
+                }
+              }
+            `, {
+              projectId,
+              itemId: projectItem.id,
+              fieldId: statusField.id,
+              optionId: statusId,
+            });
+
+            core.info(`✅ ステータスを "${targetStatus}" に更新しました。`);
+        env:
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}

@@ -1,0 +1,67 @@
+name: 📋 Task
+description: 開発タスク・作業項目
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        タスクの詳細を記入してください。
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: タスクの概要
+      description: 何をするタスクか一言で説明してください。
+      placeholder: 例）認証APIのリファクタリング
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 詳細説明
+      description: タスクの詳細・背景・目的を記載してください。
+    validations:
+      required: true
+
+  - type: textarea
+    id: subtasks
+    attributes:
+      label: サブタスク
+      description: 作業を細かく分解した場合のチェックリスト
+      placeholder: |
+        - [ ] ○○の調査
+        - [ ] ○○の実装
+        - [ ] テスト作成
+        - [ ] レビュー依頼
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 備考・参考資料
+      description: 関連するリンク、ドキュメント、注意事項など
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: タスク種別
+      options:
+        - "🔧 Chore（環境整備・依存関係更新等）"
+        - "♻️ Refactor（リファクタリング）"
+        - "📖 Docs（ドキュメント）"
+        - "🧪 Test（テスト追加・修正）"
+        - "⚙️ DevOps（CI/CD・インフラ）"
+        - "📊 Research（調査・PoC）"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 優先度
+      options:
+        - "🔴 High"
+        - "🟡 Medium"
+        - "🟢 Low"
+    validations:
+      required: true

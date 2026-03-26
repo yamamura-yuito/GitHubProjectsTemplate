@@ -1,0 +1,62 @@
+# PR の変更ファイルに基づいて自動でラベルを付与する設定
+# actions/labeler@v5 で使用
+
+# フロントエンド関連
+frontend:
+  - changed-files:
+    - any-glob-to-any-file:
+      - 'src/frontend/**'
+      - 'src/components/**'
+      - 'src/pages/**'
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.html'
+
+# バックエンド関連
+backend:
+  - changed-files:
+    - any-glob-to-any-file:
+      - 'src/api/**'
+      - 'src/server/**'
+      - 'src/services/**'
+
+# インフラ・CI/CD
+devops:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '.github/workflows/**'
+      - 'docker/**'
+      - 'Dockerfile*'
+      - 'docker-compose*.yml'
+      - 'terraform/**'
+      - '.github/actions/**'
+
+# ドキュメント
+documentation:
+  - changed-files:
+    - any-glob-to-any-file:
+      - 'docs/**'
+      - '**/*.md'
+      - 'README*'
+
+# テスト
+test:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/*.test.*'
+      - '**/*.spec.*'
+      - 'tests/**'
+      - '__tests__/**'
+
+# 依存関係
+dependencies:
+  - changed-files:
+    - any-glob-to-any-file:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'yarn.lock'
+      - 'pnpm-lock.yaml'
+      - 'requirements*.txt'
+      - 'Pipfile*'
+      - 'go.mod'
+      - 'go.sum'
